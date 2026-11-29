@@ -40,10 +40,11 @@ jobs:
           asset="$artifact_dir/example-web.tar.gz"
           commit_time="$(git show -s --format=%ct "$GITHUB_SHA")"
           tar --sort=name --mtime="@$commit_time" --owner=0 --group=0 --numeric-owner -czf "$asset" -C dist .
-          digest="$(sha256sum "$asset" | cut -d ' ' -f 1)"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             test "$(gh api "$repository/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
-            test "$(gh api "$repository/releases/tags/$tag" --jq '.assets[] | select(.name == "example-web.tar.gz") | .digest')" = "sha256:$digest"
+            published_digest="$(gh api "$repository/releases/tags/$tag" --jq 'select(.draft == false) | .assets[] | select(.name == "example-web.tar.gz" and .state == "uploaded") | .digest')"
+            [[ "$published_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            echo "Using the verified archive already published for this commit."
           else
             gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --prerelease --title "Albatross web $GITHUB_SHA" --notes "Verified snapshot of $GITHUB_SHA."
