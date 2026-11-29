@@ -32,6 +32,24 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>
 
+function WebNodeDetails() {
+  const os = document.querySelector<HTMLMetaElement>(
+    'meta[name="albatross-web-os"]',
+  )?.content
+  const ip = document.querySelector<HTMLMetaElement>(
+    'meta[name="albatross-web-ip"]',
+  )?.content
+
+  if (!os || !ip || os.startsWith("__") || ip.startsWith("__")) return null
+
+  return (
+    <div className="text-center text-sm text-muted-foreground">
+      <p>Web server OS: {os}</p>
+      <p>Private IP: {ip}</p>
+    </div>
+  )
+}
+
 export const Route = createFileRoute("/login")({
   component: Login,
   beforeLoad: async () => {
@@ -76,6 +94,7 @@ function Login() {
         >
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-2xl font-bold">Login to your account</h1>
+            <WebNodeDetails />
           </div>
 
           <div className="grid gap-4">

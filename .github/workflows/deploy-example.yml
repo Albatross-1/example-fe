@@ -1,0 +1,40 @@
+name: Verify and deploy example web
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: example-web-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64, albatross-example-web]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the pushed commit
+        run: |
+          npm ci
+          VITE_API_URL= npm run build
+      - name: Deploy the build to running Web nodes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer main commit is queued."
+            exit 0
+          fi
+          {
+            curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=albatross-example-deploy" | jq -er .value
+            tar -czf - -C dist .
+          } | ssh -F /etc/albatross-actions/ssh-config albatross-release "$GITHUB_SHA"
