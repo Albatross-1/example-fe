@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 concurrency:
@@ -24,6 +24,30 @@ jobs:
         run: |
           npm ci
           VITE_API_URL= npm run build
+      - name: Publish the verified web archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repository="repos/$GITHUB_REPOSITORY"
+          if [[ "$(gh api "$repository/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer main commit is queued."
+            exit 0
+          fi
+          tag="albatross-build-$GITHUB_SHA"
+          artifact_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$artifact_dir"' EXIT
+          asset="$artifact_dir/example-web.tar.gz"
+          commit_time="$(git show -s --format=%ct "$GITHUB_SHA")"
+          tar --sort=name --mtime="@$commit_time" --owner=0 --group=0 --numeric-owner -czf "$asset" -C dist .
+          digest="$(sha256sum "$asset" | cut -d ' ' -f 1)"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh api "$repository/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+            test "$(gh api "$repository/releases/tags/$tag" --jq '.assets[] | select(.name == "example-web.tar.gz") | .digest')" = "sha256:$digest"
+          else
+            gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --title "Albatross web $GITHUB_SHA" --notes "Verified snapshot of $GITHUB_SHA."
+          fi
       - name: Deploy the build to running Web nodes
         env:
           GH_TOKEN: ${{ github.token }}

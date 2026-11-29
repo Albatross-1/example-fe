@@ -21,6 +21,8 @@ API가 별도 사이트에 있다면 `.env.example`을 복사해 `VITE_API_URL`�
 
 ## 배포
 
+GitHub Actions로 화면을 갱신하려면 `main`에 푸시합니다. 검증을 통과한 화면 파일은 비공개 GitHub 릴리스에 커밋별로 저장됩니다. 새 스택의 Web EC2는 해당 파일을 받아 SHA-256을 확인한 뒤 Nginx에 설치합니다.
+
 `npm run build`로 만든 `dist/`를 Nginx에서 제공합니다. React 경로의
 새로고침이 동작하도록 Nginx의 `location /`에
 `try_files $uri $uri/ /index.html;`을 설정합니다.
