@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "generate-client": "openapi-ts",
     "test": "playwright test",
+    "test:api-policy": "node --test scripts/api-policy.test.mjs",
     "test:ui": "playwright test --ui"
   },
   "dependencies": {
