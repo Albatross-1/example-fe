@@ -78,7 +78,7 @@
 
 .dark {
   --background: oklch(0.145 0 0);
-  --foreground: #ffdf38;
+  --foreground: #0000FF;
   --card: oklch(0.205 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(0.205 0 0);
