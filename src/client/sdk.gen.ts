@@ -302,7 +302,7 @@ export class ItemsService {
     /**
      * Create Item
      *
-     * Create new item.
+     * Create an item. Reuse the same key for retries of one submission.
      */
     public static createItem<ThrowOnError extends boolean = true>(options: Options<itemsCreateItemData, ThrowOnError>) {
         return (options.client ?? client).post<itemsCreateItemResponses, itemsCreateItemErrors, ThrowOnError>({
