@@ -793,6 +793,10 @@ export type itemsReadItemsErrors = {
      * Validation Error
      */
     422: HTTPValidationError;
+    /**
+     * Database temporarily unavailable
+     */
+    503: unknown;
 };
 
 export type itemsReadItemsError = itemsReadItemsErrors[keyof itemsReadItemsErrors];
@@ -808,6 +812,12 @@ export type itemsReadItemsResponse = itemsReadItemsResponses[keyof itemsReadItem
 
 export type itemsCreateItemData = {
     body: ItemCreate;
+    headers?: {
+        /**
+         * Idempotency-Key
+         */
+        'Idempotency-Key'?: string | null;
+    };
     path?: never;
     query?: never;
     url: '/api/v1/items/';
@@ -815,9 +825,17 @@ export type itemsCreateItemData = {
 
 export type itemsCreateItemErrors = {
     /**
+     * Idempotency key already used with a different item
+     */
+    409: unknown;
+    /**
      * Validation Error
      */
     422: HTTPValidationError;
+    /**
+     * Database temporarily unavailable. Retry with the same key.
+     */
+    503: unknown;
 };
 
 export type itemsCreateItemError = itemsCreateItemErrors[keyof itemsCreateItemErrors];

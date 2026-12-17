@@ -7,13 +7,22 @@ import { ItemsService } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import AddItem from "@/components/Items/AddItem"
 import { columns } from "@/components/Items/columns"
+import { isTemporaryFailure, retryDelay } from "@/components/Items/itemRequests"
 import PendingItems from "@/components/Pending/PendingItems"
 
 function getItemsQueryOptions() {
   return {
     queryFn: async () =>
-      (await ItemsService.readItems({ query: { skip: 0, limit: 100 } })).data,
+      (
+        await ItemsService.readItems({
+          query: { skip: 0, limit: 100 },
+          timeout: 10000,
+        })
+      ).data,
     queryKey: ["items"],
+    retry: (failures: number, error: Error) =>
+      failures < 9 && isTemporaryFailure(error),
+    retryDelay,
   }
 }
 

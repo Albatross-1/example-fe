@@ -19,6 +19,19 @@ Vite는 `/api/*`를 `http://127.0.0.1:8000`으로 전달합니다.
 로컬 백엔드 포트가 다르면 Vite 실행 환경에 `API_PROXY_TARGET`을 설정합니다.
 API가 별도 사이트에 있다면 `.env.example`을 복사해 `VITE_API_URL`에 그 주소를 지정합니다.
 
+## DB 전환 중 Item 등록
+
+**Save**를 한 번 누르면 등록 결과를 확인할 때까지 입력란과 버튼이 잠깁니다.
+연결이 끊기거나 서버가 502, 503, 504를 반환하면 최대 45초 동안 같은 요청 키로 다시 시도합니다.
+저장을 확인한 뒤에는 목록 조회만 다시 실행합니다.
+
+**Save not confirmed**가 보이면 입력한 내용을 바꾸지 말고 **Save**를 다시 누르세요.
+같은 로그인 상태와 탭에서 마지막으로 확인하지 못한 요청 키를 최대 15분간 재사용합니다.
+HTTPS나 localhost에서 탭 저장소를 쓸 수 있으면 새로고침 후에도 같은 내용을 입력해 다시 확인할 수 있습니다.
+시간이 지났거나 계정을 바꿨다면 먼저 목록을 확인하세요. 저장을 확인한 뒤 다시 등록하면 같은 제목도 새 Item으로 저장됩니다.
+
+배포할 때는 두 API 서버에 요청 키를 처리하는 example-be 버전을 먼저 적용하세요.
+
 ## 배포
 
 PR을 `main`에 병합하면 GitHub Actions가 Web 빌드를 검증하고 공개 릴리스에 `example-web.tar.gz`를 올립니다.
@@ -37,7 +50,7 @@ AWS 인증과 SSH 키는 팀원 각자의 관리 VM에 둡니다.
 
 ```sh
 npx playwright install chromium
-npm test -- tests/items.spec.ts --project=chromium
+npm test -- tests/items.spec.ts tests/item-retries.spec.ts --project=chromium
 ```
 
 OpenAPI 계약이 바뀌면 백엔드의 `/api/v1/openapi.json`을 이 폴더에

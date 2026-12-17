@@ -1,11 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { type ItemCreate, ItemsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -29,16 +28,19 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import { ItemSaveUnconfirmed, submitItem } from "./itemRequests"
 
 const formSchema = z.object({
-  title: z.string().min(1, { message: "Title is required" }),
-  description: z.string().optional(),
+  title: z.string().min(1, { message: "Title is required" }).max(255),
+  description: z.string().max(255).optional(),
 })
 
 type FormData = z.infer<typeof formSchema>
 
 const AddItem = () => {
   const [isOpen, setIsOpen] = useState(false)
+  const submitting = useRef(false)
+  const [retrying, setRetrying] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
@@ -53,24 +55,40 @@ const AddItem = () => {
   })
 
   const mutation = useMutation({
-    mutationFn: (data: ItemCreate) => ItemsService.createItem({ body: data }),
+    mutationFn: (data: FormData) => submitItem(data, () => setRetrying(true)),
+    retry: false,
+    networkMode: "always",
     onSuccess: () => {
       showSuccessToast("Item created successfully")
       form.reset()
       setIsOpen(false)
+      void queryClient.invalidateQueries({ queryKey: ["items"] })
     },
-    onError: handleError.bind(showErrorToast),
+    onError: (error) => {
+      if (!(error instanceof ItemSaveUnconfirmed)) {
+        handleError.call(showErrorToast, error)
+      }
+    },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["items"] })
+      submitting.current = false
+      setRetrying(false)
     },
   })
 
   const onSubmit = (data: FormData) => {
+    // 같은 렌더 주기에 두 번 제출해도 등록 요청은 하나만 보낸다.
+    if (submitting.current) return
+    submitting.current = true
     mutation.mutate(data)
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!submitting.current) setIsOpen(open)
+      }}
+    >
       <DialogTrigger asChild>
         <Button className="my-4">
           <Plus className="mr-2" />
@@ -97,6 +115,7 @@ const AddItem = () => {
                     </FormLabel>
                     <FormControl>
                       <Input
+                        disabled={mutation.isPending}
                         placeholder="Title"
                         type="text"
                         {...field}
@@ -115,7 +134,12 @@ const AddItem = () => {
                   <FormItem>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Input placeholder="Description" type="text" {...field} />
+                      <Input
+                        disabled={mutation.isPending}
+                        placeholder="Description"
+                        type="text"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,6 +147,17 @@ const AddItem = () => {
               />
             </div>
 
+            {retrying && (
+              <p role="status" className="mb-4 text-sm text-muted-foreground">
+                Reconnecting… We’ll retry this save automatically.
+              </p>
+            )}
+            {mutation.error instanceof ItemSaveUnconfirmed && (
+              <p role="alert" className="mb-4 text-sm text-destructive">
+                Save not confirmed. Retry without changing the details to check
+                this item.
+              </p>
+            )}
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="outline" disabled={mutation.isPending}>
@@ -130,7 +165,7 @@ const AddItem = () => {
                 </Button>
               </DialogClose>
               <LoadingButton type="submit" loading={mutation.isPending}>
-                Save
+                {mutation.isPending ? "Saving…" : "Save"}
               </LoadingButton>
             </DialogFooter>
           </form>
