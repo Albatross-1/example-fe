@@ -11,7 +11,7 @@ import { logInUser } from "./utils/user"
 test("Items page is accessible and shows correct title", async ({ page }) => {
   await page.goto("/items")
   await expect(page.getByRole("heading", { name: "Items" })).toBeVisible()
-  await expect(page.getByText("Albatross CI/CD 배포 테스트 v2")).toBeVisible()
+  await expect(page.getByText("Albatross CI/CD 배포 테스트 v3")).toBeVisible()
 })
 
 test("Add Item button is visible", async ({ page }) => {
